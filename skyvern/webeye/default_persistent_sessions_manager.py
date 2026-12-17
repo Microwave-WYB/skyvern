@@ -1332,7 +1332,7 @@ class DefaultPersistentSessionsManager(PersistentSessionsManager):
             organization_id=organization_id,
             session_id=browser_session_id,
         )
-        # Saved-profile replacement waits for clean teardown. A fresh remote session export can run now.
+        # Saved-profile replacement waits for clean teardown. A fresh export runs now, and again after it.
         browser_artifacts = browser_session.browser_state.browser_artifacts
         if (
             export_profile is not False
@@ -1405,6 +1405,10 @@ class DefaultPersistentSessionsManager(PersistentSessionsManager):
                         browser_artifacts._profile_writeback = save
                     else:
                         await save()
+                        # The live browser writes cookies and local storage to disk on a delay (cookies about
+                        # every 30s), so a login made just before the save is missing from this copy. Save again
+                        # once the browser has closed cleanly and flushed them.
+                        browser_artifacts._profile_writeback = save
                 except Exception:
                     LOG.exception(
                         "Failed to export browser session profile",
