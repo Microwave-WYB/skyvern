@@ -587,6 +587,9 @@ class Settings(BaseSettings):
     DEFAULT_BROWSER_PROFILE_DIR: str = ""
     BROWSER_WIDTH: int = 1920
     BROWSER_HEIGHT: int = 1080
+    # Pages see no passkey support and passkey requests fail at once (webeye/webauthn.py), so sites that prefer
+    # passkeys fall back to a password or another way to sign in. Session browsers have no passkeys to offer.
+    BROWSER_DISABLE_WEBAUTHN: bool = False
     # Playwright's ffmpeg encoder runs continuously while the browser is open and its CPU cost
     # scales with pixel count. Unset means Playwright's default (viewport scaled to fit 800x800);
     # set both to record at an explicit resolution.

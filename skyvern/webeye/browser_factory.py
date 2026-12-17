@@ -114,6 +114,7 @@ from skyvern.webeye.session_cookies import (
     restore_session_cookies,
     restore_signin_cookies,
 )
+from skyvern.webeye.webauthn import disable_webauthn
 
 LOG = structlog.get_logger()
 
@@ -1027,6 +1028,8 @@ class BrowserContextFactory:
             if isinstance(acquisition, DisplayRecorderAcquisition) and acquisition.started:
                 started_display_recorder = acquisition.recorder
             browser_artifacts._display_recorder_acquisition = None
+            if settings.BROWSER_DISABLE_WEBAUTHN:
+                await disable_webauthn(browser_context)
             if relaunch is not None:
                 capture_seed = browser_artifacts._capture_profile_seed
                 if capture_seed is None or capture_seed[0] is not browser_context:
