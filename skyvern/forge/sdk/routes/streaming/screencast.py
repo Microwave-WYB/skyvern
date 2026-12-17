@@ -23,6 +23,9 @@ LOG = structlog.get_logger()
 
 DEFAULT_WIDTH = 1280
 DEFAULT_HEIGHT = 720
+# Frames fit a square, not a landscape box, so a page a phone viewer turned upright (the cdp_input viewport) is
+# drawn as tall as a wide page is wide; a 16:9 page still streams at 1280x720.
+MAX_FRAME_SIDE = 1280
 ACTIVE_PAGE_POLL_INTERVAL = 0.5
 # A page-less context is bimodal in production: an ordinary tab swap or navigation clears within a
 # few seconds, while a viewer whose session has lost every tab stays empty for minutes and never
@@ -332,8 +335,8 @@ async def start_screencast_loop(
                 {
                     "format": "jpeg",
                     "quality": 60,
-                    "maxWidth": DEFAULT_WIDTH,
-                    "maxHeight": DEFAULT_HEIGHT,
+                    "maxWidth": MAX_FRAME_SIDE,
+                    "maxHeight": MAX_FRAME_SIDE,
                 },
             )
         except (asyncio.CancelledError, Exception):
