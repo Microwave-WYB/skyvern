@@ -15,10 +15,10 @@ import {
   TopBar,
   TopBarTitle,
 } from "@/components/mobile/MobileShell";
+import { MenuContent } from "@/components/mobile/MenuContent";
 import { Pill } from "@/components/mobile/Pill";
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -104,7 +104,7 @@ export function MobileBrowserProfiles() {
                     <DotsHorizontalIcon className="size-4" />
                   </Pill>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-40 shadow-sm">
+                <MenuContent>
                   <DropdownMenuItem
                     onSelect={() => setPanel({ kind: "rename", profile })}
                   >
@@ -120,7 +120,7 @@ export function MobileBrowserProfiles() {
                   >
                     Delete
                   </DropdownMenuItem>
-                </DropdownMenuContent>
+                </MenuContent>
               </DropdownMenu>
             </li>
           ))}

@@ -15,10 +15,10 @@ import {
   PanelSheet,
   TopBar,
 } from "@/components/mobile/MobileShell";
+import { MenuContent } from "@/components/mobile/MenuContent";
 import { Pill, PillLabel } from "@/components/mobile/Pill";
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -125,7 +125,7 @@ function MobileBrowserSession({
             <DotsHorizontalIcon className="size-4" />
           </Pill>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48 shadow-sm">
+        <MenuContent>
           {control.live && (
             <DropdownMenuItem onSelect={() => setPanel("open-url")}>
               Open URL…
@@ -160,7 +160,7 @@ function MobileBrowserSession({
               </DropdownMenuItem>
             </>
           )}
-        </DropdownMenuContent>
+        </MenuContent>
       </DropdownMenu>
       {panel === "open-url" && (
         <PanelSheet title={PANEL_TITLES[panel]} onClose={() => setPanel(null)}>
