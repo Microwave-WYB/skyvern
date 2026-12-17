@@ -25,6 +25,7 @@ function useCreateBrowserSessionMutation() {
       browserType = null,
       generateBrowserProfile = false,
       browserProfileId = null,
+      url = null,
     }: {
       proxyLocation: ProxyLocation | null;
       proxySessionId?: string | null;
@@ -33,6 +34,8 @@ function useCreateBrowserSessionMutation() {
       browserType?: BrowserSessionType | null;
       generateBrowserProfile?: boolean;
       browserProfileId?: string | null;
+      /** where the browser starts */
+      url?: string | null;
     }) => {
       const client = await getClient(credentialGetter, "sans-api-v1");
       return client.post<string, { data: BrowserSession }>(
@@ -45,6 +48,7 @@ function useCreateBrowserSessionMutation() {
           browser_type: browserType,
           generate_browser_profile: generateBrowserProfile,
           browser_profile_id: browserProfileId,
+          ...(url ? { url } : {}),
           // Every caller of this hook starts a session the user is about to watch in the app.
           needs_live_view: true,
         },

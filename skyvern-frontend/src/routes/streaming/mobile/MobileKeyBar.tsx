@@ -20,7 +20,7 @@ import {
   KeyboardIcon,
 } from "@radix-ui/react-icons";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { cn } from "@/util/utils";
+import { Pill } from "@/components/mobile/Pill";
 import {
   ALT,
   CTRL,
@@ -37,6 +37,8 @@ type Props = {
   insertText: (text: string) => boolean;
   trackpad: boolean;
   onTrackpad: () => void;
+  /** the phone keyboard came up or went down */
+  onTyping: (typing: boolean) => void;
 };
 
 export function MobileKeyBar({
@@ -44,6 +46,7 @@ export function MobileKeyBar({
   insertText,
   trackpad,
   onTrackpad,
+  onTyping,
 }: Props) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [typing, setTyping] = useState(false);
@@ -112,8 +115,14 @@ export function MobileKeyBar({
         spellCheck={false}
         className="pointer-events-none absolute size-px opacity-0"
         style={{ fontSize: 16 }} // under 16px, iOS zooms the page on focus
-        onFocus={() => setTyping(true)}
-        onBlur={() => setTyping(false)}
+        onFocus={() => {
+          setTyping(true);
+          onTyping(true);
+        }}
+        onBlur={() => {
+          setTyping(false);
+          onTyping(false);
+        }}
         onCompositionStart={() => setComposing("")}
         onCompositionUpdate={(e) => setComposing(e.data)}
         onCompositionEnd={() => {
@@ -227,18 +236,16 @@ function Tool({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <Pill
+      size="key"
+      round={!text}
+      tone={active ? "primary" : "neutral"}
+      className={text ? "px-2.5" : undefined}
       aria-label={label}
       aria-pressed={active}
-      className={cn(
-        "flex h-[34px] shrink-0 items-center justify-center rounded-full text-[13px] font-medium",
-        text ? "px-2.5" : "w-[34px]",
-        active ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-200",
-      )}
       onClick={onClick}
     >
       {children}
-    </button>
+    </Pill>
   );
 }

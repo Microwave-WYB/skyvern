@@ -189,7 +189,12 @@ function BrowserSession() {
   }
 
   if (isPhone) {
-    return <MobileBrowserSession browserSession={browserSession} />;
+    return (
+      <MobileBrowserSession
+        browserSession={browserSession}
+        startBackgroundCreate={startBackgroundCreate}
+      />
+    );
   }
 
   return (

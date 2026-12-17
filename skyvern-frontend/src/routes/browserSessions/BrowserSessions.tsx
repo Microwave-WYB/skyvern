@@ -1,4 +1,6 @@
 import { GlobeIcon, PlusIcon, ReloadIcon } from "@radix-ui/react-icons";
+import { MobileBrowserSessions } from "./MobileSessions";
+import { useIsPhone } from "./useIsPhone";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -522,6 +524,10 @@ function BrowserSessionsContent() {
 }
 
 function BrowserSessions() {
+  const isPhone = useIsPhone();
+  if (isPhone) {
+    return <MobileBrowserSessions />;
+  }
   return (
     <CreatorDirectoryBoundary>
       <BrowserSessionsContent />

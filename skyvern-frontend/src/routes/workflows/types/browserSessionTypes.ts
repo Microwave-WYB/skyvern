@@ -20,6 +20,9 @@ interface BrowserSession {
   created_by?: string | null;
   source: "managed" | "external";
   remaining_lifetime_seconds?: number | null;
+  // The page the browser shows, where the server drives it (active list and single reads).
+  current_url?: string | null;
+  current_title?: string | null;
 }
 
 interface Recording {

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useIsPhone } from "@/routes/browserSessions/useIsPhone";
+import { MobileBrowserProfiles } from "./MobileBrowserProfiles";
 import { useSearchParams } from "react-router-dom";
 import { useDebounce } from "use-debounce";
 
@@ -13,6 +15,7 @@ const subHeaderText =
   "Saved browser state — cookies, logins, and settings — that agents launch a fresh browser from. Cheap to store and reusable in parallel, so one saved login can fan out across many concurrent runs.";
 
 function BrowserProfilesPage() {
+  const isPhone = useIsPhone();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [debouncedSearch] = useDebounce(search, 250);
@@ -31,6 +34,10 @@ function BrowserProfilesPage() {
   // sessionStorage so the toast still fires if the user navigates here from
   // the session page mid-create or reloads the tab.
   useBackgroundBrowserProfileCreate();
+
+  if (isPhone) {
+    return <MobileBrowserProfiles />;
+  }
 
   return (
     <div className="space-y-6">

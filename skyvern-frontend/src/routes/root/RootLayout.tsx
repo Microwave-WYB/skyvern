@@ -1,7 +1,8 @@
 import { Toaster } from "@/components/ui/toaster";
 import { useSidebarStore } from "@/store/SidebarStore";
 import { cn } from "@/util/utils";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import { useIsPhone } from "@/routes/browserSessions/useIsPhone";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useDebugStore } from "@/store/useDebugStore";
@@ -10,7 +11,12 @@ import { LLMSetupBanner } from "@/components/LLMSetupBanner";
 import { SelfHealApiKeyBanner } from "@/components/SelfHealApiKeyBanner";
 import { enable2faNotifications } from "@/util/env.ts";
 
+/** Pages with a phone layout of their own: on a phone they get the whole screen. */
+const PHONE_PAGES = ["/browser-sessions", "/browser-profiles"];
+
 function RootLayout() {
+  const isPhone = useIsPhone();
+  const { pathname } = useLocation();
   const collapsed = useSidebarStore((state) => state.collapsed);
   const embed = new URLSearchParams(window.location.search).get("embed");
   const isEmbedded = embed === "true";
@@ -20,6 +26,10 @@ function RootLayout() {
     "lg:pl-16": collapsed,
     "lg:pl-4": isEmbedded,
   });
+
+  if (isPhone && PHONE_PAGES.some((page) => pathname.startsWith(page))) {
+    return <Outlet />;
+  }
 
   return (
     <>

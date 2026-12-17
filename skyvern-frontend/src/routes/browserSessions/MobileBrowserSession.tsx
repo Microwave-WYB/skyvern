@@ -1,20 +1,21 @@
 /**
  * A browser session on a phone: one thin bar (which session, the page's host,
  * take or hand back control, and a menu for everything else), and the live
- * page in all the space left. The session list and the secondary tabs
- * (recordings, downloads, timeline, runs) open as solid full-screen panels
- * over the stream, which stays connected underneath.
+ * page in all the space left. The session list, opening a URL, saving the
+ * session's sign-ins as a browser profile and the secondary tabs (recordings,
+ * downloads, timeline, runs) open as solid full-screen panels over the stream,
+ * which stays connected underneath.
  */
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  DotsHorizontalIcon,
-} from "@radix-ui/react-icons";
-import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { ChevronDownIcon, DotsHorizontalIcon } from "@radix-ui/react-icons";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getClient } from "@/api/AxiosClient";
+import {
+  MobilePage,
+  OneFieldForm,
+  PanelSheet,
+  TopBar,
+} from "@/components/mobile/MobileShell";
+import { Pill, PillLabel } from "@/components/mobile/Pill";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,10 +23,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Toaster } from "@/components/ui/toaster";
-import { useCredentialGetter } from "@/hooks/useCredentialGetter";
+import { type StartBackgroundCreateInput } from "@/routes/browserProfiles/hooks/useBackgroundBrowserProfileCreate";
 import { type BrowserSession } from "@/routes/workflows/types/browserSessionTypes";
-import { cn } from "@/util/utils";
 import { BrowserSessionDownloads } from "./BrowserSessionDownloads";
 import {
   BrowserSessionStream,
@@ -35,137 +34,118 @@ import { BrowserSessionTimeline } from "./BrowserSessionTimeline";
 import { BrowserSessionVideo } from "./BrowserSessionVideo";
 import { BrowserSessionWorkflowRuns } from "./BrowserSessionWorkflowRuns";
 import { useCloseBrowserSessionMutation } from "./hooks/useCloseBrowserSessionMutation";
+import { MobileSessionList, StatusDot } from "./MobileSessions";
+import { hostOf, shortId } from "./mobileSessionText";
 
-type Panel = "sessions" | "recordings" | "downloads" | "timeline" | "runs";
+type Panel =
+  | "sessions"
+  | "open-url"
+  | "save-profile"
+  | "recordings"
+  | "downloads"
+  | "timeline"
+  | "runs";
 
 const PANEL_TITLES: Record<Panel, string> = {
   sessions: "Sessions",
+  "open-url": "Open URL",
+  "save-profile": "Save as browser profile",
   recordings: "Recordings",
   downloads: "Downloads",
   timeline: "Timeline",
   runs: "Runs",
 };
 
-/**
- * The on-screen keyboard should shrink the page, not push it up out of view
- * (from amuse's main.tsx): follow the visible area and keep the document from
- * scrolling under it.
- */
-function useVisibleHeight(): number | null {
-  const [height, setHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const visible = window.visualViewport;
-    if (!visible) return;
-    const fit = () => {
-      if (visible.scale > 1) return; // pinch zoom, not the keyboard
-      setHeight(visible.height);
-      window.scrollTo(0, 0);
-    };
-    visible.addEventListener("resize", fit);
-    fit();
-    return () => visible.removeEventListener("resize", fit);
-  }, []);
-  return height;
-}
+const SECONDARY = ["recordings", "downloads", "timeline", "runs"] as const;
 
-function useActiveSessions() {
-  const credentialGetter = useCredentialGetter();
-  return useQuery<BrowserSession[]>({
-    queryKey: ["browser_sessions", "active"],
-    queryFn: async () => {
-      const client = await getClient(credentialGetter, "sans-api-v1");
-      return (await client.get("/browser_sessions")).data;
-    },
-    refetchInterval: 10_000,
-  });
-}
-
-const shortId = (id: string) => `…${id.slice(-6)}`;
-
-const hostOf = (url: string) => {
-  try {
-    return new URL(url).host || url;
-  } catch {
-    return url;
-  }
+const NO_CONTROL: MobileControl = {
+  live: false,
+  userIsControlling: false,
+  setUserIsControlling: () => {},
+  inputReady: false,
+  currentUrl: "",
+  navigate: () => {},
 };
-
-function StatusDot({ status }: { status: string }) {
-  return (
-    <span
-      className={cn(
-        "size-2 shrink-0 rounded-full",
-        status === "running" ? "bg-emerald-400" : "bg-slate-500",
-      )}
-    />
-  );
-}
 
 function MobileBrowserSession({
   browserSession,
+  startBackgroundCreate,
 }: {
   browserSession: BrowserSession;
+  /** the page's own background profile creation, which outlives this view */
+  startBackgroundCreate: (input: StartBackgroundCreateInput) => Promise<void>;
 }) {
   const navigate = useNavigate();
-  const height = useVisibleHeight();
   const [panel, setPanel] = useState<Panel | null>(null);
+  /** a URL to open once this viewer holds control (the server drops a watcher's navigation) */
+  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
   const sessionId = browserSession.browser_session_id;
+  const running = browserSession.status === "running";
   const closeSession = useCloseBrowserSessionMutation({
     browserSessionId: sessionId,
   });
 
-  useEffect(() => setPanel(null), [sessionId]);
+  useEffect(() => {
+    setPanel(null);
+    setPendingUrl(null);
+  }, [sessionId]);
 
   const header = (control: MobileControl) => (
-    <div className="flex h-12 shrink-0 items-center gap-2 border-b border-slate-800 bg-slate-900 px-2">
-      <button
-        type="button"
-        className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-slate-800 pl-2.5 pr-2 font-mono text-xs text-slate-200"
+    <TopBar>
+      <PendingNavigation
+        control={control}
+        url={pendingUrl}
+        onSent={() => setPendingUrl(null)}
+      />
+      <Pill
         aria-label="Switch session"
+        className="pl-2.5 pr-2 font-mono font-normal"
         onClick={() => setPanel("sessions")}
       >
         <StatusDot status={browserSession.status} />
-        {shortId(sessionId)}
+        <PillLabel>{shortId(sessionId)}</PillLabel>
         <ChevronDownIcon className="size-3.5 text-slate-400" />
-      </button>
+      </Pill>
       <div className="min-w-0 flex-1 truncate text-xs text-slate-400">
         {hostOf(control.currentUrl)}
       </div>
       {control.live && (
-        <button
-          type="button"
-          className={cn(
-            "h-8 shrink-0 rounded-full px-3 text-xs font-medium",
-            control.userIsControlling
-              ? "bg-slate-700 text-slate-100"
-              : "bg-sky-500 text-white",
-          )}
+        <Pill
+          tone={control.userIsControlling ? "quiet" : "primary"}
           onClick={() =>
             control.setUserIsControlling(!control.userIsControlling)
           }
         >
           {control.userIsControlling ? "Release" : "Take control"}
-        </button>
+        </Pill>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label="More"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-200"
-          >
+          <Pill round aria-label="More">
             <DotsHorizontalIcon className="size-4" />
-          </button>
+          </Pill>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-40 shadow-sm">
-          {(["recordings", "downloads", "timeline", "runs"] as const).map(
-            (name) => (
-              <DropdownMenuItem key={name} onSelect={() => setPanel(name)}>
-                {PANEL_TITLES[name]}
-              </DropdownMenuItem>
-            ),
+        <DropdownMenuContent align="end" className="min-w-48 shadow-sm">
+          {control.live && (
+            <DropdownMenuItem onSelect={() => setPanel("open-url")}>
+              Open URL…
+            </DropdownMenuItem>
           )}
-          {browserSession.status === "running" && (
+          {running && (
+            <DropdownMenuItem onSelect={() => setPanel("save-profile")}>
+              Save as browser profile…
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => navigate("/browser-profiles")}>
+            Browser profiles
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {SECONDARY.map((name) => (
+            <DropdownMenuItem key={name} onSelect={() => setPanel(name)}>
+              {PANEL_TITLES[name]}
+            </DropdownMenuItem>
+          ))}
+          {running && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -182,151 +162,115 @@ function MobileBrowserSession({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+      {panel === "open-url" && (
+        <PanelSheet title={PANEL_TITLES[panel]} onClose={() => setPanel(null)}>
+          <OneFieldForm
+            label="URL"
+            inputMode="url"
+            placeholder="example.com"
+            initial={
+              control.currentUrl === "about:blank" ? "" : control.currentUrl
+            }
+            submit="Open"
+            note="Opening a page takes control of the browser."
+            onSubmit={(url) => {
+              setPanel(null);
+              setPendingUrl(url);
+              if (!control.userIsControlling)
+                control.setUserIsControlling(true);
+            }}
+          />
+        </PanelSheet>
+      )}
+    </TopBar>
   );
 
   return (
-    <div
-      className="fixed inset-x-0 top-0 flex flex-col overflow-hidden bg-slate-950"
-      style={{ height: height ?? "100dvh" }}
-    >
-      <div className="relative min-h-0 flex-1">
-        <div className="absolute inset-0 flex flex-col">
-          {browserSession.browser_address &&
-          !browserSession.browser_address_redacted ? (
-            <BrowserSessionStream
-              key={sessionId}
-              browserSessionId={sessionId}
-              showControlButtons={true}
-              mobileHeader={header}
-            />
-          ) : (
-            <>
-              {header({
-                live: false,
-                userIsControlling: false,
-                setUserIsControlling: () => {},
-                currentUrl: "",
-              })}
-              <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-slate-400">
-                {browserSession.browser_address_redacted
-                  ? "Live view is unavailable with your current permissions."
-                  : `This session is ${browserSession.status}; there is no live page.`}
-              </div>
-            </>
-          )}
-        </div>
-        {panel && (
-          <PanelSheet
-            title={PANEL_TITLES[panel]}
-            onClose={() => setPanel(null)}
-          >
-            {panel === "sessions" ? (
-              <SessionList
-                current={sessionId}
-                onPick={(id) => {
-                  setPanel(null);
-                  if (id !== sessionId)
-                    navigate(`/browser-session/${id}/stream`);
-                }}
-              />
-            ) : panel === "recordings" ? (
-              <BrowserSessionVideo browserSession={browserSession} />
-            ) : panel === "downloads" ? (
-              <BrowserSessionDownloads />
-            ) : panel === "timeline" ? (
-              <BrowserSessionTimeline />
-            ) : (
-              <BrowserSessionWorkflowRuns />
-            )}
-          </PanelSheet>
+    <MobilePage>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {browserSession.browser_address &&
+        !browserSession.browser_address_redacted ? (
+          <BrowserSessionStream
+            key={sessionId}
+            browserSessionId={sessionId}
+            showControlButtons={true}
+            mobileHeader={header}
+          />
+        ) : (
+          <>
+            {header(NO_CONTROL)}
+            <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-slate-400">
+              {browserSession.browser_address_redacted
+                ? "Live view is unavailable with your current permissions."
+                : `This session is ${browserSession.status}; there is no live page.`}
+            </div>
+          </>
         )}
       </div>
-      <Toaster />
-    </div>
+      {panel === "save-profile" && (
+        <PanelSheet title={PANEL_TITLES[panel]} onClose={() => setPanel(null)}>
+          <OneFieldForm
+            label="Profile name"
+            placeholder="UCSD"
+            submit="Save and close session"
+            note="Saving closes this session. Its sign-ins (cookies and site storage) become a profile that new sessions can start from."
+            onSubmit={(name) => {
+              void startBackgroundCreate({
+                browserSessionId: sessionId,
+                name,
+                isSessionRunning: true,
+              });
+              navigate("/browser-profiles");
+            }}
+          />
+        </PanelSheet>
+      )}
+      {panel && panel !== "open-url" && panel !== "save-profile" && (
+        <PanelSheet title={PANEL_TITLES[panel]} onClose={() => setPanel(null)}>
+          {panel === "sessions" ? (
+            <MobileSessionList
+              current={sessionId}
+              onPick={(id) => {
+                setPanel(null);
+                if (id !== sessionId) navigate(`/browser-session/${id}/stream`);
+              }}
+            />
+          ) : panel === "recordings" ? (
+            <BrowserSessionVideo browserSession={browserSession} />
+          ) : panel === "downloads" ? (
+            <BrowserSessionDownloads />
+          ) : panel === "timeline" ? (
+            <BrowserSessionTimeline />
+          ) : (
+            <BrowserSessionWorkflowRuns />
+          )}
+        </PanelSheet>
+      )}
+    </MobilePage>
   );
 }
 
-function PanelSheet({
-  title,
-  onClose,
-  children,
+/** Sends a navigation once this viewer holds control and its channel is open. */
+function PendingNavigation({
+  control,
+  url,
+  onSent,
 }: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
+  control: MobileControl;
+  url: string | null;
+  onSent: () => void;
 }) {
-  return (
-    <div className="absolute inset-0 z-20 flex flex-col bg-slate-950">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-slate-800 bg-slate-900 px-2">
-        <button
-          type="button"
-          aria-label="Back to the live page"
-          className="flex size-8 items-center justify-center rounded-full bg-slate-800 text-slate-200"
-          onClick={onClose}
-        >
-          <ArrowLeftIcon className="size-4" />
-        </button>
-        <div className="text-sm font-medium text-slate-100">{title}</div>
-      </div>
-      <div className="relative min-h-0 flex-1 overflow-auto">{children}</div>
-    </div>
-  );
-}
-
-function SessionList({
-  current,
-  onPick,
-}: {
-  current: string;
-  onPick: (id: string) => void;
-}) {
-  const sessions = useActiveSessions();
-  if (sessions.isLoading) {
-    return <div className="p-4 text-sm text-slate-400">Loading sessions…</div>;
-  }
-  const list = sessions.data ?? [];
-  if (list.length === 0) {
-    return <div className="p-4 text-sm text-slate-400">No open sessions.</div>;
-  }
-  return (
-    <ul className="divide-y divide-slate-800">
-      {list.map((session) => {
-        const id = session.browser_session_id;
-        const started = session.started_at
-          ? new Date(
-              session.started_at.endsWith("Z")
-                ? session.started_at
-                : `${session.started_at}Z`,
-            ).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          : null;
-        return (
-          <li key={id}>
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 px-4 py-3 text-left"
-              onClick={() => onPick(id)}
-            >
-              <StatusDot status={session.status} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-mono text-sm text-slate-100">
-                  {id}
-                </div>
-                <div className="text-xs text-slate-400">
-                  {session.status}
-                  {started && ` · started ${started}`}
-                  {session.runnable_id && ` · in use by ${session.runnable_id}`}
-                </div>
-              </div>
-              {id === current ? (
-                <CheckIcon className="size-4 text-sky-400" />
-              ) : null}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
+  const ready = url !== null && control.userIsControlling && control.inputReady;
+  useEffect(() => {
+    if (!ready || url === null) return;
+    // after a beat, so the take-control this commit sends goes first
+    const timer = setTimeout(() => {
+      control.navigate(url);
+      onSent();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [ready, url, control, onSent]);
+  return null;
 }
 
 export { MobileBrowserSession };

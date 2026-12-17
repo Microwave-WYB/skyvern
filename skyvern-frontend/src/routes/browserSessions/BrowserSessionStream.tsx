@@ -122,7 +122,11 @@ type MobileControl = {
   live: boolean;
   userIsControlling: boolean;
   setUserIsControlling: (v: boolean) => void;
+  /** the input channel is open: what is sent now arrives */
+  inputReady: boolean;
   currentUrl: string;
+  /** in control only: the server drops a navigation from a viewer that is watching */
+  navigate: (url: string) => void;
 };
 
 function BrowserSessionStream({
@@ -765,7 +769,9 @@ function BrowserSessionStream({
           live: isReady,
           userIsControlling,
           setUserIsControlling,
+          inputReady,
           currentUrl,
+          navigate,
         })}
         {isReady ? (
           <MobileStreamView

@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
 import { BrowserSessions } from "./BrowserSessions";
 import { type BrowserSession } from "@/routes/workflows/types/browserSessionTypes";
+
+// The desktop list: no media query matches (phones get MobileBrowserSessions).
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
 
 const openUnoccupiedSession: BrowserSession = {
   browser_address: "ws://example.test/devtools/browser/session-1",

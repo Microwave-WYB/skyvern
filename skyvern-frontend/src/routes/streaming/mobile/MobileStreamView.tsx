@@ -1,9 +1,10 @@
 /**
- * The live page on a phone. Watching, it fits the screen and can be pinched,
- * panned and double-tapped to zoom, which sends nothing to the browser. In
- * control, the page takes the shape of the space it has here (the server
- * holds that size only while the user is in control and gives the agent its
- * own size back after), fingers are read as phone gestures (TouchSurface), and
+ * The live page on a phone. The view tells the server how much space it has;
+ * while no run occupies the session the page takes that shape, watching or in
+ * control, and while a run does it keeps the agent's size (the server decides,
+ * so an agent's step never sees the page change under it). Watching, the page
+ * can be pinched, panned and double-tapped to zoom, which sends nothing to the
+ * browser. In control, fingers are read as phone gestures (TouchSurface), and
  * the key bar sits underneath.
  */
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +29,7 @@ type Props = {
   onFrameLoad?: (token: number) => void;
 };
 
-/** Width change (px) that reshapes the page again: a turned phone; not the keyboard (height only). */
+/** Change (px) that reshapes the page again: a turned phone, the key bar coming or going. */
 const REFIT = 24;
 
 /** The largest box of the page's shape that fits in `space`. */
@@ -55,6 +56,8 @@ export function MobileStreamView({
   const img = useRef<HTMLImageElement>(null);
   const [space, setSpace] = useState<Size | null>(null);
   const [trackpad, setTrackpad] = useState(false);
+  /** the phone keyboard is up: the space it takes is lent, the page keeps its shape */
+  const typing = useRef(false);
 
   useEffect(() => {
     const target = box.current;
@@ -68,18 +71,24 @@ export function MobileStreamView({
     return () => watch.disconnect();
   }, []);
 
-  // In control, the page takes this view's shape. Sent after a beat, so take-control goes first.
+  // The space this view has, for the page to take. Sent after a beat, so a take-control goes first.
   const sendRef = useRef(send);
   sendRef.current = send;
   useEffect(() => {
     const target = box.current;
-    if (!target || !userIsControlling || !inputReady) return;
-    let fittedWidth = 0;
+    if (!target || !inputReady) return;
+    let fitted: Size | null = null;
     let settle: ReturnType<typeof setTimeout> | undefined;
     const measure = () => {
       const { width, height } = target.getBoundingClientRect();
-      if (Math.abs(width - fittedWidth) < REFIT) return;
-      fittedWidth = width;
+      if (typing.current) return;
+      if (
+        fitted &&
+        Math.abs(width - fitted.width) < REFIT &&
+        Math.abs(height - fitted.height) < REFIT
+      )
+        return;
+      fitted = { width, height };
       sendRef.current({
         type: "viewport",
         width: Math.round(width),
@@ -88,14 +97,14 @@ export function MobileStreamView({
     };
     const watch = new ResizeObserver(() => {
       clearTimeout(settle);
-      settle = setTimeout(measure, fittedWidth === 0 ? 0 : 300);
+      settle = setTimeout(measure, fitted ? 300 : 0);
     });
     watch.observe(target);
     return () => {
       clearTimeout(settle);
       watch.disconnect();
     };
-  }, [userIsControlling, inputReady]);
+  }, [inputReady]);
 
   const page = { width: viewportWidth, height: viewportHeight };
   const drawn = space ? fitted(space, page) : null;
@@ -152,6 +161,9 @@ export function MobileStreamView({
           insertText={insertText}
           trackpad={trackpad}
           onTrackpad={() => setTrackpad((v) => !v)}
+          onTyping={(on) => {
+            typing.current = on;
+          }}
         />
       )}
     </div>
