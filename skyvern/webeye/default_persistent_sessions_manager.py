@@ -70,6 +70,7 @@ from skyvern.schemas.runs import ProxyLocation, ProxyLocationInput
 from skyvern.webeye.browser_runtime_events import BrowserRuntimeLogContext
 from skyvern.webeye.browser_settings_receipts import record_session_timezone_receipt
 from skyvern.webeye.browser_state import BrowserState
+from skyvern.webeye.viewer_viewport import viewer_viewports
 from skyvern.webeye.cdp_ports import _allocate_cdp_port, _release_cdp_port
 from skyvern.webeye.external_cdp_sessions import (
     arm_external_deadline,
@@ -1088,6 +1089,8 @@ class DefaultPersistentSessionsManager(PersistentSessionsManager):
                 expected_browser_session_id=expected_browser_session_id,
                 download_run_id=download_run_id,
             )
+            # Before the run touches the browser: pages a phone viewer reshaped go back to the configured size.
+            await viewer_viewports.occupancy_changed(session_id, occupied=True)
         except BrowserSessionAlreadyOccupiedError as error:
             if attempt_number is not None or expected_runnable_generation_id is not None:
                 error.add_note(BROWSER_RETIREMENT_DENIED_NOTE)
@@ -1213,6 +1216,7 @@ class DefaultPersistentSessionsManager(PersistentSessionsManager):
         if released is None:
             return False
         disarm_released_deadline(self._external_deadlines, session_id, armed_deadline)
+        await viewer_viewports.occupancy_changed(session_id, occupied=False)
         return True
 
     async def release_stale_browser_session(
@@ -1250,6 +1254,7 @@ class DefaultPersistentSessionsManager(PersistentSessionsManager):
         if released is None:
             return False
         disarm_released_deadline(self._external_deadlines, session_id, armed_deadline)
+        await viewer_viewports.occupancy_changed(session_id, occupied=False)
         return True
 
     async def _detach_external_driver_of_owner(
