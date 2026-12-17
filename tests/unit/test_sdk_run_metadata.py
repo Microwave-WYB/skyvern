@@ -1030,3 +1030,35 @@ def test_async_get_workflow_runs_accepts_created_at_bounds_as_additional_query_p
 
     asyncio.run(call())
     _assert_org_runs_request_carries_created_at(captured_requests[0])
+
+
+@pytest.mark.asyncio
+async def test_connecting_to_a_just_created_session_waits_for_its_browser(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = LibrarySkyvern(base_url="https://api.example.test", api_key="test-key")
+    starting = SimpleNamespace(browser_session_id="pbs_123", browser_address=None, completed_at=None, app_url=None)
+    ready = SimpleNamespace(
+        browser_session_id="pbs_123", browser_address="wss://cdp.example.test", completed_at=None, app_url=None
+    )
+    reads = iter([starting, starting, ready])
+    monkeypatch.setattr(client, "get_browser_session", AsyncMock(side_effect=lambda _id: next(reads)))
+    monkeypatch.setattr("skyvern.library.skyvern.asyncio.sleep", AsyncMock())
+    connect = AsyncMock(return_value="browser")
+    monkeypatch.setattr(client, "_connect_to_cloud_browser_session", connect)
+
+    assert await client.connect_to_cloud_browser_session("pbs_123") == "browser"
+    connect.assert_awaited_once_with(ready)
+
+
+@pytest.mark.asyncio
+async def test_connecting_to_a_closed_session_does_not_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = LibrarySkyvern(base_url="https://api.example.test", api_key="test-key")
+    closed = SimpleNamespace(
+        browser_session_id="pbs_123", browser_address=None, completed_at=datetime.now(UTC), app_url=None
+    )
+    monkeypatch.setattr(client, "get_browser_session", AsyncMock(return_value=closed))
+    sleep = AsyncMock()
+    monkeypatch.setattr("skyvern.library.skyvern.asyncio.sleep", sleep)
+
+    with pytest.raises(ValueError, match="Browser address is missing"):
+        await client.connect_to_cloud_browser_session("pbs_123")
+    sleep.assert_not_awaited()

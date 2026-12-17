@@ -77,6 +77,10 @@ async def _drop_cdp_connection(browser: Browser) -> None:
         LOG.warning("Could not drop the CDP connection for a failed browser attach", exc_info=True)
 
 
+# How long connecting to a session waits for a just-created session's browser to come up.
+BROWSER_ADDRESS_WAIT_SECONDS = 60
+
+
 def _get_browser_session_url(browser_session: BrowserSessionResponse) -> str:
     """Return the app URL for a browser session, using the server-provided URL when available."""
     if browser_session.app_url:
@@ -656,7 +660,21 @@ class Skyvern(AsyncSkyvern):
             LOG.info(
                 "Connecting to existing cloud browser session", browser_session_id=browser_session.browser_session_id
             )
+        browser_session = await self._await_browser_address(browser_session)
         return await self._connect_to_cloud_browser_session(browser_session)
+
+    async def _await_browser_address(self, browser_session: BrowserSessionResponse) -> BrowserSessionResponse:
+        """A session that was just created starts its browser in the background; its address appears once the
+        browser is up. Wait for it rather than fail the first step taken in a new session."""
+        deadline = asyncio.get_running_loop().time() + BROWSER_ADDRESS_WAIT_SECONDS
+        while (
+            browser_session.browser_address is None
+            and browser_session.completed_at is None
+            and asyncio.get_running_loop().time() < deadline
+        ):
+            await asyncio.sleep(1)
+            browser_session = await self.get_browser_session(browser_session.browser_session_id)
+        return browser_session
 
     async def launch_cloud_browser(
         self,
