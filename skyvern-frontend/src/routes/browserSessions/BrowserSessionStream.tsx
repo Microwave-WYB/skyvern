@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useCredentialGetter } from "@/hooks/useCredentialGetter";
 import { useLogging } from "@/hooks/useLogging";
 import { newWssBaseUrl, getWebSocketProtocols } from "@/util/env";
@@ -11,6 +17,7 @@ import {
 } from "@/routes/streaming/useRecordingMessageChannel";
 import { toast } from "@/components/ui/use-toast";
 import { InteractiveStreamView } from "@/routes/streaming/InteractiveStreamView";
+import { MobileStreamView } from "@/routes/streaming/mobile/MobileStreamView";
 import { BrowserSessionConsole } from "./BrowserSessionConsole";
 import {
   useDemonstrationControl,
@@ -106,7 +113,17 @@ interface Props {
   showConsole?: boolean;
   // Embed tokens are rejected on the message channel, so clipboard stays on the CDP input socket.
   disableMessageChannel?: boolean;
+  // Passing this lays the stream out for a phone: this header on top (it gets the control
+  // state, to offer taking and handing back control), then the page, then the key bar.
+  mobileHeader?: (control: MobileControl) => ReactNode;
 }
+
+type MobileControl = {
+  live: boolean;
+  userIsControlling: boolean;
+  setUserIsControlling: (v: boolean) => void;
+  currentUrl: string;
+};
 
 function BrowserSessionStream({
   browserSessionId,
@@ -121,6 +138,7 @@ function BrowserSessionStream({
   onFrameWidthChange,
   showConsole = false,
   disableMessageChannel = false,
+  mobileHeader,
 }: Props) {
   const [clientId] = useState(generateClientId);
   const [streamImgSrc, setStreamImgSrc] = useState<string>("");
@@ -325,6 +343,7 @@ function BrowserSessionStream({
     isNavigating,
     pasteClipboard,
     insertText,
+    sendInputEvent,
     copySelection,
     consoleAvailable,
     evaluateExpression,
@@ -738,6 +757,38 @@ function BrowserSessionStream({
     recordingDemonstration &&
     !startUrlHintDismissed &&
     (currentUrl === "" || currentUrl === "about:blank");
+
+  if (mobileHeader) {
+    return (
+      <div className="flex h-full w-full flex-col">
+        {mobileHeader({
+          live: isReady,
+          userIsControlling,
+          setUserIsControlling,
+          currentUrl,
+        })}
+        {isReady ? (
+          <MobileStreamView
+            streamImgSrc={streamImgSrc}
+            streamFormat={streamFormat}
+            viewportWidth={viewportWidth}
+            viewportHeight={viewportHeight}
+            userIsControlling={userIsControlling}
+            inputReady={inputReady}
+            send={sendInputEvent}
+            insertText={insertText}
+            selectPopup={selectPopup}
+            frameToken={streamImgToken}
+            onFrameLoad={markLoad}
+          />
+        ) : (
+          <div className="min-h-0 flex-1">
+            <StreamStatusPanel diagnostic={diagnostic} />
+          </div>
+        )}
+      </div>
+    );
+  }
   if (isReady) {
     const streamView = (
       <InteractiveStreamView
@@ -801,4 +852,4 @@ function BrowserSessionStream({
   return <StreamStatusPanel diagnostic={diagnostic} />;
 }
 
-export { BrowserSessionStream };
+export { BrowserSessionStream, type MobileControl };

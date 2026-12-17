@@ -97,6 +97,8 @@ interface UseCdpInputReturn {
   pasteClipboard: () => void;
   // Both return false when the input socket isn't open or its server predates them.
   insertText: (text: string) => boolean;
+  // Raw input events, for surfaces that read their own gestures (the phone live view).
+  sendInputEvent: (payload: Record<string, unknown>) => boolean;
   copySelection: () => boolean;
   consoleAvailable: boolean;
   evaluateExpression: (expression: string) => Promise<ConsoleResult>;
@@ -1045,6 +1047,7 @@ export function useCdpInput({
     isNavigating: pendingNavigations > 0,
     pasteClipboard,
     insertText,
+    sendInputEvent,
     copySelection,
     consoleAvailable,
     evaluateExpression,

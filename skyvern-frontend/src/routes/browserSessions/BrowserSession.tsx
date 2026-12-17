@@ -52,6 +52,8 @@ import { BrowserSessionVideo } from "./BrowserSessionVideo";
 import { BrowserSessionStream } from "./BrowserSessionStream";
 import { BrowserSessionTimeline } from "./BrowserSessionTimeline";
 import { BrowserSessionWorkflowRuns } from "./BrowserSessionWorkflowRuns";
+import { MobileBrowserSession } from "./MobileBrowserSession";
+import { useIsPhone } from "./useIsPhone";
 import {
   canViewBrowserSessionLive,
   getBrowserSessionTabFromPathname,
@@ -121,6 +123,7 @@ function BrowserSession() {
   const [previewWidth, setPreviewWidth] = useState<number | null>(null);
 
   const credentialGetter = useCredentialGetter();
+  const isPhone = useIsPhone();
   const { startBackgroundCreate } = useBackgroundBrowserProfileCreate();
   const activeProfileCreate = useBrowserProfileCreateStore(
     (state) => state.active,
@@ -183,6 +186,10 @@ function BrowserSession() {
         </div>
       </div>
     );
+  }
+
+  if (isPhone) {
+    return <MobileBrowserSession browserSession={browserSession} />;
   }
 
   return (
