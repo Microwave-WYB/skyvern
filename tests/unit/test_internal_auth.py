@@ -41,6 +41,13 @@ def test_is_local_request_rejects_private_non_loopback_address() -> None:
     assert internal_auth._is_local_request(_request(client_host="192.168.1.20")) is False
 
 
+def test_is_local_request_accepts_configured_local_networks(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(internal_auth.settings, "LOCAL_ACCESS_NETWORKS", ["100.64.0.0/10", "fd7a:115c:a1e0::/48"])
+    assert internal_auth._is_local_request(_request(client_host="100.83.234.55")) is True
+    assert internal_auth._is_local_request(_request(client_host="fd7a:115c:a1e0::7538:ea38")) is True
+    assert internal_auth._is_local_request(_request(client_host="192.168.1.20")) is False
+
+
 def test_is_local_request_handles_missing_client() -> None:
     request = _request()
     request.scope["client"] = None
@@ -59,7 +66,7 @@ def test_repair_route_is_not_registered() -> None:
 
 @pytest.mark.asyncio
 async def test_auth_status_rejects_private_non_loopback_address(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(internal_auth, "settings", SimpleNamespace(ENV="local"))
+    monkeypatch.setattr(internal_auth, "settings", SimpleNamespace(ENV="local", LOCAL_ACCESS_NETWORKS=[]))
     evaluate_local_api_key = AsyncMock()
     monkeypatch.setattr(internal_auth, "_evaluate_local_api_key", evaluate_local_api_key)
 
@@ -72,7 +79,7 @@ async def test_auth_status_rejects_private_non_loopback_address(monkeypatch: pyt
 
 @pytest.mark.asyncio
 async def test_auth_status_accepts_local_ui_session_without_authorization(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(internal_auth, "settings", SimpleNamespace(ENV="local"))
+    monkeypatch.setattr(internal_auth, "settings", SimpleNamespace(ENV="local", LOCAL_ACCESS_NETWORKS=[]))
     monkeypatch.setattr(internal_auth.app, "AGENT_FUNCTION", AgentFunction())
     monkeypatch.setattr(internal_auth.app, "DATABASE", object())
 

@@ -254,6 +254,11 @@ class Settings(BaseSettings):
     ENV: str = "local"
     # Serves the interactive Swagger UI (/docs) and ReDoc (/redoc) pages; /openapi.json stays public either way.
     API_DOCS_ENABLED: bool = True
+    # Client networks the local-only endpoints (/internal/auth, /internal/llms) treat like loopback, for a local
+    # deployment reached through a container bridge or a private overlay such as a tailnet
+    # (for example ["172.16.0.0/12", "100.64.0.0/10"]). With a reverse proxy in front, set uvicorn's
+    # FORWARDED_ALLOW_IPS to it so the client address is the one the proxy forwarded, not the proxy's own.
+    LOCAL_ACCESS_NETWORKS: list[str] = []
     # Synthetic browser fixture: never installed outside staging, disabled by default.
     EMBER_EVAL_AUTH_FIXTURE_ENABLED: bool = Field(
         default=False,

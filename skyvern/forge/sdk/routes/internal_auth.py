@@ -41,14 +41,26 @@ def _is_local_request(request: Request) -> bool:
     except ValueError:
         LOG.warning("Invalid IP address in request", host=host)
         return False
-    is_local = addr.is_loopback
+    in_local_network = any(addr in network for network in _local_access_networks())
+    is_local = addr.is_loopback or in_local_network
     LOG.info(
         "Checking if request is local",
         host=host,
         is_loopback=addr.is_loopback,
+        in_local_network=in_local_network,
         is_local=is_local,
     )
     return is_local
+
+
+def _local_access_networks() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
+    networks = []
+    for cidr in settings.LOCAL_ACCESS_NETWORKS:
+        try:
+            networks.append(ipaddress.ip_network(cidr, strict=False))
+        except ValueError:
+            LOG.warning("Ignoring an invalid LOCAL_ACCESS_NETWORKS entry", cidr=cidr)
+    return networks
 
 
 def _require_local_access(request: Request) -> None:
