@@ -24,6 +24,7 @@ from opentelemetry import metrics
 from playwright.async_api import CDPSession, Frame, Page
 from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK
 
+from skyvern.config import settings
 from skyvern.exceptions import BlockedNavigationDestination, InvalidUrl, UnresolvableNavigationHost
 from skyvern.forge import app
 from skyvern.forge.sdk.routes.routers import base_router, legacy_base_router
@@ -1372,6 +1373,39 @@ class _NativeDragGuard:
             await session.send("Input.setInterceptDrags", {"enabled": False})
 
 
+VIEWPORT_MIN_SIDE = 320
+VIEWPORT_MAX_SIDE = 2560
+
+
+class _ViewerViewport:
+    """While a user holds control, the page takes the viewer's shape (a phone held upright gets a tall page instead of a
+    sliver of a wide one). It goes through Playwright so `page.viewport_size`, which the screencast reports alongside
+    every frame, stays true. Handing control back, or leaving, restores the configured size the agent works at."""
+
+    def __init__(self) -> None:
+        self.pages: list[t.Any] = []
+
+    async def fit(self, page: t.Any, msg: dict) -> None:
+        width, height = msg.get("width"), msg.get("height")
+        if not isinstance(width, (int, float)) or not isinstance(height, (int, float)):
+            return
+        size = {
+            "width": int(min(VIEWPORT_MAX_SIDE, max(VIEWPORT_MIN_SIDE, width))),
+            "height": int(min(VIEWPORT_MAX_SIDE, max(VIEWPORT_MIN_SIDE, height))),
+        }
+        await page.set_viewport_size(size)
+        if page not in self.pages:
+            self.pages.append(page)
+
+    async def restore(self) -> None:
+        pages, self.pages = self.pages, []
+        for page in pages:
+            if page.is_closed():
+                continue
+            with contextlib.suppress(Exception):
+                await page.set_viewport_size({"width": settings.BROWSER_WIDTH, "height": settings.BROWSER_HEIGHT})
+
+
 async def _run_input_loop(
     websocket: WebSocket,
     channel: CdpInputChannel,
@@ -1391,6 +1425,7 @@ async def _run_input_loop(
     open_select: tuple[CDPSession, str] | None = None
     select_watch: asyncio.Task[None] | None = None
     drag_guard = _NativeDragGuard()
+    viewer_viewport = _ViewerViewport()
 
     async def close_open_select(index: object = None) -> None:
         nonlocal open_select
@@ -1558,6 +1593,7 @@ async def _run_input_loop(
                 if drag_guard.press_open:
                     with contextlib.suppress(Exception):
                         await asyncio.wait_for(drag_guard.abandon(), _SELECT_CALL_TIMEOUT_SECONDS)
+                await viewer_viewport.restore()
                 if controlled_browser_session_id is not None:
                     await release_user_control(channel.organization_id, controlled_browser_session_id, control_holder)
                 continue
@@ -1598,6 +1634,11 @@ async def _run_input_loop(
                     LOG.info("CDP input: no active page; event skipped", **{log_id_key: log_id_value}, kind=kind)
                     no_active_page_log_count += 1
                 await _reply_event_dropped(websocket, kind)
+                continue
+
+            if kind == "viewport":
+                with contextlib.suppress(Exception):
+                    await viewer_viewport.fit(input_session.page, msg)
                 continue
 
             # Off the receive loop: a page with a busy main thread must not stall the input that follows.
@@ -1693,6 +1734,8 @@ async def _run_input_loop(
                 await asyncio.wait_for(drag_guard.abandon(), _SELECT_CALL_TIMEOUT_SECONDS)
         if controlled_browser_session_id is not None and channel.interactor == "user":
             await release_user_control(channel.organization_id, controlled_browser_session_id, control_holder)
+        # The agent goes back to work at its own size when the viewer leaves without handing control back.
+        await asyncio.shield(viewer_viewport.restore())
 
 
 async def _install_embed_browsing_guard(
