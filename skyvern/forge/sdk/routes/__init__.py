@@ -24,6 +24,7 @@ from skyvern.forge.sdk.routes import webhooks  # noqa: F401
 from skyvern.forge.sdk.routes import workflow_run_groups  # noqa: F401
 from skyvern.forge.sdk.routes import workflow_schedules  # noqa: F401
 from skyvern.forge.sdk.routes.streaming import cdp_input  # noqa: F401
+from skyvern.forge.sdk.routes.streaming import cdp_relay  # noqa: F401
 from skyvern.forge.sdk.routes.streaming import messages  # noqa: F401
 from skyvern.forge.sdk.routes.streaming import screenshot  # noqa: F401
 

@@ -2173,6 +2173,9 @@ class AgentFunction:
         browser_address: str | None,
         upstream_cdp_url: str | None,
     ) -> str | None:
+        """The CDP address a session reports: this server's relay when one is configured, else the browser's own."""
+        if browser_address and settings.BROWSER_CDP_RELAY_BASE_URL:
+            return f"{settings.BROWSER_CDP_RELAY_BASE_URL.rstrip('/')}/browser_sessions/{browser_session_id}/cdp"
         return browser_address
 
     async def supports_live_view(self, browser_session_id: str, *, ip_address: str | None) -> bool:

@@ -599,6 +599,10 @@ class Settings(BaseSettings):
     BROWSER_LOGS_ENABLED: bool = True
     BROWSER_CURSOR_VISUALIZATION: bool = False
     BROWSER_MAX_PAGES_NUMBER: int = 10
+    # When set (for example "ws://127.0.0.1:8000/v1"), sessions report a CDP address on this server's relay,
+    # `<base>/browser_sessions/<id>/cdp`, instead of the browser's own: an outside driver on another machine or
+    # on the host reaches a browser this server runs in a container (forge/sdk/routes/streaming/cdp_relay.py).
+    BROWSER_CDP_RELAY_BASE_URL: str | None = None
     # When set, a ForLoopBlock snapshots the open tabs before the loop and, between iterations,
     # closes only tabs opened during an iteration — preserving the pre-loop baseline (e.g. a
     # deliverable tab) and the working page. Bounds tab growth in long loops so per-iteration
