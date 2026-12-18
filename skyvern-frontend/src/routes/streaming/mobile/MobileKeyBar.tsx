@@ -100,7 +100,7 @@ export function MobileKeyBar({
 
   return (
     <div
-      className="flex h-[52px] shrink-0 items-center gap-1 overflow-x-auto border-t border-slate-800 bg-slate-900 px-1.5 [scrollbar-width:none]"
+      className="flex h-[52px] shrink-0 items-center gap-1 overflow-x-auto border-t border-border bg-slate-elevation1 px-1.5 [scrollbar-width:none]"
       onPointerDown={(e) => {
         if (e.target instanceof Element && e.target.closest("button"))
           e.preventDefault(); // keep the keyboard up
@@ -171,7 +171,7 @@ export function MobileKeyBar({
           <CursorArrowIcon className="size-[17px]" />
         </Tool>
       )}
-      <span className="mx-0.5 h-6 w-px shrink-0 bg-slate-700" />
+      <span className="mx-0.5 h-6 w-px shrink-0 bg-border" />
       {composing ? (
         <span className="truncate px-2 text-[15px] text-slate-300">
           {composing}

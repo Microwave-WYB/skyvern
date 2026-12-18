@@ -104,9 +104,9 @@ function MobileBrowserSession({
       >
         <StatusDot status={browserSession.status} />
         <PillLabel>{shortId(sessionId)}</PillLabel>
-        <ChevronDownIcon className="size-3.5 text-slate-400" />
+        <ChevronDownIcon className="size-3.5 text-muted-foreground" />
       </Pill>
-      <div className="min-w-0 flex-1 truncate text-xs text-slate-400">
+      <div className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
         {hostOf(control.currentUrl)}
       </div>
       {control.live && (
@@ -149,7 +149,7 @@ function MobileBrowserSession({
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                className="text-red-400"
+                className="text-destructive-text"
                 onSelect={() => {
                   if (window.confirm("Stop this browser session?")) {
                     closeSession.mutate();
@@ -199,7 +199,7 @@ function MobileBrowserSession({
         ) : (
           <>
             {header(NO_CONTROL)}
-            <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-slate-400">
+            <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
               {browserSession.browser_address_redacted
                 ? "Live view is unavailable with your current permissions."
                 : `This session is ${browserSession.status}; there is no live page.`}

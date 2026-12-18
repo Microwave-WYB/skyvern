@@ -62,15 +62,15 @@ export function MobileBrowserProfiles() {
         <TopBarTitle>Browser profiles</TopBarTitle>
       </TopBar>
       <div className="min-h-0 flex-1 overflow-auto">
-        <ul className="divide-y divide-slate-800">
+        <ul className="divide-y divide-border">
           {saving && (
             <li className="flex items-center gap-3 px-4 py-3">
               <ReloadIcon className="size-4 shrink-0 animate-spin text-sky-400" />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm text-slate-100">
+                <div className="truncate text-sm text-foreground">
                   {saving.name}
                 </div>
-                <div className="text-xs text-slate-400">
+                <div className="text-xs text-muted-foreground">
                   Saving from {saving.browserSessionId.slice(-6)} ·{" "}
                   {saving.phase === "closing"
                     ? "closing the session"
@@ -85,10 +85,10 @@ export function MobileBrowserProfiles() {
               className="flex items-center gap-3 px-4 py-3"
             >
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm text-slate-100">
+                <div className="truncate text-sm text-foreground">
                   {profile.name}
                 </div>
-                <div className="text-xs text-slate-400">
+                <div className="text-xs text-muted-foreground">
                   Created {created(profile.created_at)}
                 </div>
               </div>
@@ -112,7 +112,7 @@ export function MobileBrowserProfiles() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    className="text-red-400"
+                    className="text-destructive-text"
                     onSelect={() => {
                       if (window.confirm(`Delete the profile ${profile.name}?`))
                         remove.mutate(profile.browser_profile_id);
@@ -126,7 +126,7 @@ export function MobileBrowserProfiles() {
           ))}
         </ul>
         {!profiles.isLoading && list.length === 0 && !saving && (
-          <p className="p-4 text-sm text-slate-400">
+          <p className="p-4 text-sm text-muted-foreground">
             No profiles yet. Start a session, sign in with Take control, then
             use Save as browser profile in its menu.
           </p>

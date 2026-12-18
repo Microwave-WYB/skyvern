@@ -33,7 +33,7 @@ export function MobilePage({ children }: { children: ReactNode }) {
   const height = useVisibleHeight();
   return (
     <div
-      className="fixed inset-x-0 top-0 z-30 flex flex-col overflow-hidden bg-slate-950 text-slate-100"
+      className="fixed inset-x-0 top-0 z-30 flex flex-col overflow-hidden bg-background text-foreground"
       style={{ height: height ?? "100dvh" }}
     >
       {children}
@@ -44,7 +44,7 @@ export function MobilePage({ children }: { children: ReactNode }) {
 
 export function TopBar({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 border-b border-slate-800 bg-slate-900 px-2">
+    <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-slate-elevation1 px-2">
       {children}
     </div>
   );
@@ -52,7 +52,7 @@ export function TopBar({ children }: { children: ReactNode }) {
 
 export function TopBarTitle({ children }: { children: ReactNode }) {
   return (
-    <div className="min-w-0 flex-1 truncate text-sm font-medium text-slate-100">
+    <div className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
       {children}
     </div>
   );
@@ -83,7 +83,7 @@ export function PanelSheet({
   children: ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-slate-950 text-slate-100">
+    <div className="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
       <TopBar>
         <BackPill label="Back" onClick={onClose} />
         <TopBarTitle>{title}</TopBarTitle>
@@ -133,7 +133,7 @@ export function OneFieldForm({
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onFocus={(e) => e.currentTarget.select()}
-        className="h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 text-base text-slate-100 outline-none focus:border-sky-500"
+        className="h-11 rounded-lg border border-input bg-slate-elevation1 px-3 text-base text-foreground outline-none focus:border-sky-500"
       />
       <Pill
         type="submit"
@@ -143,7 +143,7 @@ export function OneFieldForm({
       >
         {submit}
       </Pill>
-      {note && <p className="text-xs text-slate-400">{note}</p>}
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </form>
   );
 }

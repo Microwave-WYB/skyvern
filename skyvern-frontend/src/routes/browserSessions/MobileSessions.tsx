@@ -57,14 +57,18 @@ export function MobileSessionList({
 }) {
   const sessions = useActiveSessions();
   if (sessions.isLoading) {
-    return <div className="p-4 text-sm text-slate-400">Loading sessions…</div>;
+    return (
+      <div className="p-4 text-sm text-muted-foreground">Loading sessions…</div>
+    );
   }
   const list = sessions.data ?? [];
   if (list.length === 0) {
-    return <div className="p-4 text-sm text-slate-400">No open sessions.</div>;
+    return (
+      <div className="p-4 text-sm text-muted-foreground">No open sessions.</div>
+    );
   }
   return (
-    <ul className="divide-y divide-slate-800">
+    <ul className="divide-y divide-border">
       {list.map((session) => {
         const id = session.browser_session_id;
         return (
@@ -76,12 +80,12 @@ export function MobileSessionList({
             >
               <StatusDot status={session.status} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm text-slate-100">
+                <div className="truncate text-sm text-foreground">
                   {session.runnable_id
                     ? `in use by ${session.runnable_id}`
                     : session.status}
                 </div>
-                <div className="truncate text-xs text-slate-400 font-mono">
+                <div className="truncate font-mono text-xs text-muted-foreground">
                   {shortId(id)}
                 </div>
               </div>
@@ -119,7 +123,7 @@ export function NewSessionForm({
         });
       }}
     >
-      <label className="flex flex-col gap-1.5 text-xs text-slate-400">
+      <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
         Start at
         <input
           type="text"
@@ -130,15 +134,15 @@ export function NewSessionForm({
           placeholder="example.com (optional)"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          className="h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 text-base text-slate-100 outline-none focus:border-sky-500"
+          className="h-11 rounded-lg border border-input bg-slate-elevation1 px-3 text-base text-foreground outline-none focus:border-sky-500"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-xs text-slate-400">
+      <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
         Signed in as
         <select
           value={profileId ?? ""}
           onChange={(e) => setProfileId(e.target.value || null)}
-          className="h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 text-base text-slate-100 outline-none focus:border-sky-500"
+          className="h-11 rounded-lg border border-input bg-slate-elevation1 px-3 text-base text-foreground outline-none focus:border-sky-500"
         >
           <option value="">No profile (a fresh browser)</option>
           {(profiles.data ?? []).map((profile) => (
@@ -159,7 +163,7 @@ export function NewSessionForm({
       >
         {create.isPending ? "Starting…" : "Start session"}
       </Pill>
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-muted-foreground">
         To keep a sign-in, start without a profile, sign in with Take control,
         then use Save as browser profile in the menu.
       </p>

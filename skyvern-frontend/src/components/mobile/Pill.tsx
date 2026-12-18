@@ -19,8 +19,8 @@ import { cn } from "@/util/utils";
 type Tone = "neutral" | "primary" | "quiet";
 
 const TONES: Record<Tone, string> = {
-  neutral: "bg-slate-800 text-slate-200",
-  quiet: "bg-slate-700 text-slate-100",
+  neutral: "bg-muted text-slate-200",
+  quiet: "bg-slate-700 text-foreground",
   primary: "bg-sky-500 text-white",
 };
 

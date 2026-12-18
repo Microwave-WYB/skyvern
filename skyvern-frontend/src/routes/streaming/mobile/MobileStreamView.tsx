@@ -110,7 +110,7 @@ export function MobileStreamView({
   const drawn = space ? fitted(space, page) : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-slate-950">
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
       <div
         ref={box}
         className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
