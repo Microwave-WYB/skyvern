@@ -9,6 +9,7 @@ import { useCredentialGetter } from "@/hooks/useCredentialGetter";
 import { useLogging } from "@/hooks/useLogging";
 import { newWssBaseUrl, getWebSocketProtocols } from "@/util/env";
 import { useCdpInput } from "@/routes/streaming/useCdpInput";
+import { useViewerViewport } from "@/routes/streaming/useViewerViewport";
 import { generateClientId } from "@/routes/streaming/webSocketParams";
 import {
   useRecordingMessageChannel,
@@ -368,6 +369,13 @@ function BrowserSessionStream({
       showConsole && !demonstrating ? handleToggleConsole : undefined,
   });
   cdpClipboardRef.current = { insertText, copySelection };
+  // A desktop viewer in control hands the page the shape of the pane it is watching, so it fills the
+  // screen instead of letterboxing a fixed landscape page.
+  useViewerViewport(
+    containerRef,
+    sendInputEvent,
+    controllable && userIsControlling && inputReady,
+  );
 
   useEffect(() => {
     if (!consoleAvailable || !showConsole || demonstrating) {
