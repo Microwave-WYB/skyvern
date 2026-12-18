@@ -114,6 +114,34 @@ async def test_whoever_holds_control_decides(context: BrowserContext) -> None:
     assert page.viewport_size == PHONE
 
 
+@requires_chromium
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("agent_size")
+async def test_a_viewer_in_control_hands_the_configured_size_back(context: BrowserContext) -> None:
+    page = await context.new_page()
+    await page.set_content("<p>hello</p>")
+    viewports, occupancy = ViewerViewports(), _Occupancy()
+
+    # A desktop viewer in control gives the page the shape of its pane, so the page fills the screen it is
+    # watched in.
+    await viewports.control("pbs_1", "desktop", True)
+    await viewports.ask("pbs_1", context, occupancy, "desktop", Size(**PHONE))
+    assert page.viewport_size == PHONE
+    # Handing control back returns the page to the size the agent works at.
+    await viewports.control("pbs_1", "desktop", False)
+    assert page.viewport_size == AGENT
+
+    # A phone that fits the page while only watching keeps its shape through control it takes and hands back.
+    await viewports.ask("pbs_1", context, occupancy, "phone", Size(**PHONE))
+    assert page.viewport_size == PHONE
+    await viewports.control("pbs_1", "phone", True)
+    await viewports.control("pbs_1", "phone", False)
+    assert page.viewport_size == PHONE
+    # Leaving hands the configured size back.
+    await viewports.leave("pbs_1", "phone")
+    assert page.viewport_size == AGENT
+
+
 class _InputSession:
     def __init__(self, page: Page) -> None:
         self.page = page

@@ -6,9 +6,11 @@ the click computed from it. The session manager reports occupancy changes here b
 the pages go back to the configured size then.
 
 Among the viewers of an unoccupied session, one in control decides: its size if it sent one, the configured size if
-it did not (a desktop viewer). With nobody in control, the latest phone viewer's size holds. Pages opened while a
-size holds take it too. Sizes go through Playwright, so `page.viewport_size`, which the screencast reports with every
-frame and the input channel maps coordinates by, stays true.
+it did not. With nobody in control, the size of the latest viewer that asked while only watching holds: a phone that
+fits the page to its screen keeps it while it watches, while a viewer that only asked for the pane it has while
+holding control (a desktop live view) hands the pages back to the configured size the agent works at when it lets go.
+Pages opened while a size holds take it too. Sizes go through Playwright, so `page.viewport_size`, which the screencast reports
+with every frame and the input channel maps coordinates by, stays true.
 
 Process-local: it reaches only browsers this server process drives, which is where a live view can reach them.
 """
@@ -56,6 +58,10 @@ class _Viewer:
     size: Size | None = None
     controlling: bool = False
     asked_at: int = 0
+    # It asked for a size while only watching (a phone fitting the page to its screen), so its size holds while it
+    # watches. A viewer that only ever asked while holding control (a desktop pane) hands the page back to the
+    # configured size with control.
+    keep_size: bool = False
 
 
 IsOccupied = t.Callable[[], t.Awaitable[bool]]
@@ -78,8 +84,8 @@ class _SessionViewport:
         controlling = [v for v in self.viewers.values() if v.controlling]
         if controlling:
             return controlling[0].size
-        asked = [v for v in self.viewers.values() if v.size is not None]
-        return max(asked, key=lambda v: v.asked_at).size if asked else None
+        watching = [v for v in self.viewers.values() if v.keep_size and v.size is not None]
+        return max(watching, key=lambda v: v.asked_at).size if watching else None
 
     async def settle(self, *, check_occupancy: bool) -> None:
         async with self.lock:
@@ -113,6 +119,8 @@ async def _resize(page: Page, size: Size) -> None:
 class ViewerViewports:
     def __init__(self) -> None:
         self.sessions: dict[str, _SessionViewport] = {}
+        # Control a viewer took before it asked for a size, which is what first brings its session in here.
+        self.pending_controls: dict[tuple[str, str], bool] = {}
 
     def _session(self, session_id: str, context: BrowserContext, is_occupied: IsOccupied) -> _SessionViewport:
         session = self.sessions.get(session_id)
@@ -135,17 +143,30 @@ class ViewerViewports:
         session = self._session(session_id, context, is_occupied)
         session.asks += 1
         viewer = session.viewers.setdefault(viewer_id, _Viewer())
+        pending = self.pending_controls.pop((session_id, viewer_id), None)
+        if pending is not None:
+            viewer.controlling = pending
         viewer.size, viewer.asked_at = size, session.asks
+        if not viewer.controlling:
+            # It fits the page to the screen it watches on (a phone), so the size outlives any control it takes.
+            viewer.keep_size = True
         await session.settle(check_occupancy=True)
 
     async def control(self, session_id: str, viewer_id: str, controlling: bool) -> None:
         session = self.sessions.get(session_id)
         if session is None:
+            # The viewer holds control before it has asked for a size (a desktop viewer sends its pane after taking
+            # control), so remember it until it does.
+            self.pending_controls[(session_id, viewer_id)] = controlling
             return
-        session.viewers.setdefault(viewer_id, _Viewer()).controlling = controlling
+        viewer = session.viewers.setdefault(viewer_id, _Viewer())
+        viewer.controlling = controlling
+        if not controlling and not viewer.keep_size:
+            viewer.size = None
         await session.settle(check_occupancy=True)
 
     async def leave(self, session_id: str, viewer_id: str) -> None:
+        self.pending_controls.pop((session_id, viewer_id), None)
         session = self.sessions.get(session_id)
         if session is None or session.viewers.pop(viewer_id, None) is None:
             return
