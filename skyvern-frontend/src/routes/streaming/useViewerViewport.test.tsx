@@ -48,7 +48,17 @@ describe("useViewerViewport", () => {
       Watched as unknown as typeof ResizeObserver,
     );
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      () => ({ ...paneSize, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect,
+      () =>
+        ({
+          ...paneSize,
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect,
     );
     vi.useFakeTimers();
   });
