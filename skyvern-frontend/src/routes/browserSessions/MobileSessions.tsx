@@ -20,7 +20,7 @@ import { type BrowserSession } from "@/routes/workflows/types/browserSessionType
 import { useBrowserProfilesQuery } from "@/routes/workflows/hooks/useBrowserProfilesQuery";
 import { cn } from "@/util/utils";
 import { useCreateBrowserSessionMutation } from "./hooks/useCreateBrowserSessionMutation";
-import { hostOf, shortId } from "./mobileSessionText";
+import { shortId } from "./mobileSessionText";
 
 /** How long a session started from a phone lives without activity. */
 const PHONE_SESSION_TIMEOUT_MINUTES = 60;
@@ -67,7 +67,6 @@ export function MobileSessionList({
     <ul className="divide-y divide-slate-800">
       {list.map((session) => {
         const id = session.browser_session_id;
-        const page = session.current_url ? hostOf(session.current_url) : null;
         return (
           <li key={id}>
             <button
@@ -78,15 +77,12 @@ export function MobileSessionList({
               <StatusDot status={session.status} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm text-slate-100">
-                  {session.current_title || page || "No page yet"}
-                </div>
-                <div className="truncate text-xs text-slate-400">
-                  {page && session.current_title && `${page} · `}
                   {session.runnable_id
                     ? `in use by ${session.runnable_id}`
                     : session.status}
-                  {" · "}
-                  <span className="font-mono">{shortId(id)}</span>
+                </div>
+                <div className="truncate text-xs text-slate-400 font-mono">
+                  {shortId(id)}
                 </div>
               </div>
               {id === current ? (
